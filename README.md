@@ -1,10 +1,12 @@
-# preview-anim
+# 动画预览
 
 ## 功能简介
 
-在 Creator 中编辑场景或预制体时，直接查看动画、粒子和材质效果，无需运行游戏或挂载脚本
+在 Cocos Creator 中编辑场景或预制体时，插件会在场景视图中自动预览动画、粒子和动态材质效果。无需运行游戏，即可检查动画节奏、特效位置和整体画面表现
 
-## 版本支持
+## 支持范围
+
+### 版本支持
 
 - 3.8.0
 - 3.8.1
@@ -16,59 +18,93 @@
 - 3.8.7
 - 3.8.8
 
+### 支持类型
+
+| 类型 | 可预览的效果 |
+| --- | --- |
+| AnimationClip | 移动、旋转、缩放、变色、透明度变化和序列帧 |
+| Spine | 骨骼的默认动作 |
+| DragonBones | 当前骨架选中的动作 |
+| Sprite Frame Animation | 连续编号的 PNG 或图集子帧 |
+| ParticleSystem2D | 火花、烟雾等粒子效果 |
+| Shader | 随时间变化的流光、闪烁等材质效果 |
+
 ## 安装步骤
 
-在已使用 Git 的 Creator 项目根目录执行
+- 在已使用 Git 的 Creator 项目根目录执行
 
-```sh
-git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git extensions/preview-anim
-```
-
-打开项目，在扩展管理器中启用「动画预览」
-
-已登记插件的项目，首次检出后执行
-
-```sh
-git submodule update --init -- extensions/preview-anim
-```
+    ```sh
+    git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git extensions/preview-anim
+    ```
 
 ## 版本管理
 
-更新到最新稳定版
+- 更新到最新稳定版
 
-```sh
-git submodule update --remote -- extensions/preview-anim
-```
+    ```sh
+    git submodule update --remote -- extensions/preview-anim
+    ```
 
-切换到指定版本，例如 `v1.1.2`
+- 切换到指定版本，例如 `v1.1.2`
 
-```sh
-git -C extensions/preview-anim fetch --tags
-git -C extensions/preview-anim switch --detach v1.1.2
-```
+    ```sh
+    git -C extensions/preview-anim fetch --tags
+    git -C extensions/preview-anim switch --detach v1.1.2
+    ```
 
-重载插件并验证效果，在项目仓库提交子模块指针，团队成员执行上一节的初始化命令即可同步
+- 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
+
+    ```sh
+    git submodule update --init -- extensions/preview-anim
+    ```
 
 ## 使用方法
 
-打开场景或预制体，启用组件并显示节点，符合条件的动画会自动循环播放
+1. 打开场景或预制体，选中目标节点，确保节点及其父节点可见
+2. 在属性检查器中启用对应组件，按下方步骤配置资源
+3. 在场景视图中查看预览效果
 
-| 支持类型 | 怎么预览 |
-| --- | --- |
-| AnimationClip | 将动画拖到 Default Clip 即可预览 |
-| Spine | 把骨骼资源拖到 Skeleton，选中要播放的动作 |
-| DragonBones | 在 ArmatureDisplay 中选好骨架，再选择要播放的动作 |
-| 序列帧 | 把任意一帧拖到 Sprite，动画就从这一帧开始播放，每秒 12 帧 |
-| 二维粒子 | 给 ParticleSystem2D 设置粒子文件或贴图，粒子效果播完会自动重播 |
-| Shader | 如果材质用 `cc_time` 控制动画，就能直接看到流光、闪烁等效果 |
+### AnimationClip
 
-序列帧支持同一文件夹里的 PNG 或同一图集里的图片。准备 3 至 120 张原始尺寸相同的图片，用同一动作名连续编号，如 `hero_run_01.png` 到 `hero_run_12.png`
+1. 在动画控制的根节点上添加或选中 `Animation` 组件
+2. 将动画剪辑拖到 `Default Clip`，场景视图会循环播放该剪辑
+3. 要预览其他剪辑，替换 `Default Clip` 中的资源
 
-想调整播放速度或顺序，可在 AnimationClip 的 SpriteFrame 轨道中设置，预览会按你的设置播放
+### Spine
+
+1. 将 Spine 骨骼资源拖到 `Skeleton` 组件的 `Skeleton Data`
+2. 在 `Animation` 中选择默认动作，例如 `idle`，骨骼会循环播放该动作
+
+### DragonBones
+
+1. 在 `ArmatureDisplay` 组件中，将骨架数据拖到 `Dragon Asset`，将配套图集拖到 `Dragon Atlas Asset`
+2. 在 `Armature` 中选择骨架，再从 `Animation` 中选择动作，场景视图会循环播放该动作
+
+### Sprite Frame Animation
+
+1. 将 3 至 120 张原始尺寸相同的 PNG 放在同一文件夹，或使用同一图集中的子帧
+2. 使用相同前缀和连续编号，例如 `hero_run_01.png` 到 `hero_run_12.png`。自定义动作名建议放在 `frames` 文件夹中
+3. 将任意一帧拖到 `Sprite` 组件的 `Sprite Frame`，插件从该帧开始按每秒 12 帧循环播放
+
+    - 例如拖入第 5 帧，播放顺序为 `05 → 06 → … → 12 → 01 → … → 04`，随后回到第 5 帧
+
+    - 如需调整速度或顺序，在 AnimationClip 的 `Sprite Frame` 轨道中设置关键帧，再按上方 AnimationClip 步骤预览
+
+### ParticleSystem2D
+
+1. 在 `ParticleSystem2D` 组件中，将粒子配置文件拖到 `File`，或在自定义模式下将粒子贴图拖到 `Sprite Frame`
+2. 在场景视图中观察粒子发射效果。单次发射结束后，最后一个粒子消失时会自动重播
+
+### Shader
+
+1. 选择使用 `cc_time` 控制动画的材质，例如流光材质
+2. 以 `Sprite` 为例，将材质拖到 `Custom Material`，在场景视图中查看流光随时间移动的效果
 
 ## 验证步骤
 
-打开带有默认动画的预制体，确认动画循环播放，隐藏父节点后暂停，重新显示后恢复
+1. 打开带有默认动画的预制体，确认动画循环播放
+2. 隐藏动画节点的父节点，确认动画暂停
+3. 重新显示父节点，确认动画恢复播放
 
 ## 常见问题
 
