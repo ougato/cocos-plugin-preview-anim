@@ -1,3 +1,10 @@
+[![Version](https://img.shields.io/github/v/tag/ougato/cocos-plugin-preview-anim?label=version&sort=semver)](https://github.com/ougato/cocos-plugin-preview-anim/tags)
+[![License](https://img.shields.io/github/license/ougato/cocos-plugin-preview-anim)](LICENSE)
+[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-3.8.0--3.8.8-007ACC)](#版本支持)
+[![Stars](https://img.shields.io/github/stars/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/stargazers)
+[![Forks](https://img.shields.io/github/forks/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/forks)
+[![Issues](https://img.shields.io/github/issues/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/issues)
+
 # 动画预览
 
 ## 功能简介
@@ -46,6 +53,8 @@
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git extensions/preview-anim
     ```
+
+    > **安装完成后，重启 Cocos Creator 界面**
 
 ## 版本管理
 
@@ -120,3 +129,7 @@
 
 - 动画没有播放时，检查父节点是否可见、组件是否启用、骨骼是否已选择动作
 - AnimationClip 只预览视觉效果，不触发帧事件或业务脚本
+
+## 授权说明
+
+[MIT 许可证](LICENSE)
