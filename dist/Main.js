@@ -1,0 +1,101 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.load = load;
+exports.unload = unload;
+const PreviewDefine_1 = require("./PreviewDefine");
+let dispose;
+/**
+ * 启用资源广播，重复加载时沿用原监听
+ */
+function load() {
+    if (dispose) {
+        return;
+    }
+    if (typeof Editor === "undefined"
+        || typeof Editor.Message?.addBroadcastListener !== "function"
+        || typeof Editor.Message.removeBroadcastListener !== "function"
+        || typeof Editor.Message.request !== "function") {
+        console.warn("[preview-anim] 资源广播不可用，已跳过序列帧变更监听");
+        return;
+    }
+    const messages = Editor.Message;
+    const changes = new Map();
+    const registered = [];
+    let timer;
+    let active = true;
+    /**
+     * 合并同一资源的多次通知并发送到场景进程
+     */
+    function flush() {
+        timer = undefined;
+        if (!active || !changes.size) {
+            return;
+        }
+        const batch = Array.from(changes);
+        changes.clear();
+        messages
+            .request(PreviewDefine_1.PreviewDefine.SCENE_CHANNEL, PreviewDefine_1.PreviewDefine.SCENE_REQUEST, {
+            name: PreviewDefine_1.PreviewDefine.NAME,
+            method: PreviewDefine_1.PreviewDefine.ASSET_METHOD,
+            args: [batch],
+        })
+            .catch((error) => {
+            if (active) {
+                console.warn("[preview-anim]", error);
+            }
+        });
+    }
+    /**
+     * 筛选项目内的序列帧和目录变更
+     * @param {unknown} uuid 主资源或帧标识
+     * @param {unknown} info 资源元数据
+     */
+    function changed(uuid, info) {
+        if (!active
+            || typeof uuid !== "string"
+            || !uuid
+            || !info
+            || typeof info !== "object"
+            || !("url" in info)
+            || typeof info.url !== "string"
+            || !info.url.startsWith(PreviewDefine_1.PreviewDefine.ROOT)) {
+            return;
+        }
+        if ("isDirectory" in info && info.isDirectory === true) {
+            changes.set(uuid, info.url.replace(/\/?$/, "/"));
+        }
+        else if (/\.(png|plist)$/i.test(info.url)) {
+            changes.set(uuid, info.url);
+        }
+        else {
+            return;
+        }
+        timer ?? (timer = setTimeout(flush, PreviewDefine_1.PreviewDefine.ASSET_DELAY_MS));
+    }
+    dispose = () => {
+        active = false;
+        clearTimeout(timer);
+        changes.clear();
+        for (const event of registered) {
+            messages.removeBroadcastListener(event, changed);
+        }
+    };
+    try {
+        for (const event of PreviewDefine_1.PreviewDefine.EVENTS) {
+            messages.addBroadcastListener(event, changed);
+            registered.push(event);
+        }
+    }
+    catch (error) {
+        unload();
+        throw error;
+    }
+}
+/**
+ * 停止监听并取消未送出的批次
+ */
+function unload() {
+    const stop = dispose;
+    dispose = undefined;
+    stop?.();
+}
