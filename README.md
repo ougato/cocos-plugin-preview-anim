@@ -4,6 +4,16 @@
 
 在 Cocos Creator 中编辑场景或预制体时，插件会在场景视图中自动预览动画、粒子和动态材质效果。无需运行游戏，即可检查动画节奏、特效位置和整体画面表现
 
+## 功能预览
+
+| AnimationClip | Spine |
+| :---: | :---: |
+| ![AnimationClip](https://raw.githubusercontent.com/ougato/cocos-plugin-preview-anim/refs/heads/assets/gifs/clip.gif) | ![Spine](https://raw.githubusercontent.com/ougato/cocos-plugin-preview-anim/refs/heads/assets/gifs/spine.gif) |
+
+| DragonBones | Sprite Frame Animation | ParticleSystem2D |
+| :---: | :---: | :---: |
+| ![DragonBones](https://raw.githubusercontent.com/ougato/cocos-plugin-preview-anim/refs/heads/assets/gifs/dragon-bones.gif) | ![Sprite Frame Animation](https://raw.githubusercontent.com/ougato/cocos-plugin-preview-anim/refs/heads/assets/gifs/sprite-frame.gif) | ![ParticleSystem2D](https://raw.githubusercontent.com/ougato/cocos-plugin-preview-anim/refs/heads/assets/gifs/particle-system-2d.gif) |
+
 ## 支持范围
 
 ### 版本支持
