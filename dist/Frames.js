@@ -31,7 +31,7 @@ class Frames {
      * @returns {Part | null} 分组前缀、编号和动作语义
      */
     static parseName(name) {
-        const match = /^(.*?)(\d{1,8})$/.exec(name?.replace(/\.png$/i, "") || "");
+        const match = PreviewDefine_1.PreviewDefine.FRAME_NAME.exec(name?.replace(PreviewDefine_1.PreviewDefine.PNG, "") || "");
         if (!match || /\d$/.test(match[1])) {
             return null;
         }
@@ -91,7 +91,9 @@ class Frames {
      */
     static framePlayer(cc, sprite, frames) {
         const origin = sprite.spriteFrame;
-        if (!origin || !cc.Sprite) {
+        if (!origin
+            || !cc.Sprite
+            || !frames.length) {
             throw new Error("缺少精灵帧");
         }
         const custom = cc.Sprite.SizeMode.CUSTOM;
@@ -151,7 +153,7 @@ class Frames {
             throw new Error("缺少序列起始帧");
         }
         let current;
-        const cancel = Object.assign(() => {
+        const stop = () => {
             if (cancel.stopped) {
                 return;
             }
@@ -159,13 +161,14 @@ class Frames {
             if (current) {
                 this.drop(current);
             }
-        }, {
+        };
+        const cancel = Object.assign(stop, {
             origin: origin,
             stopped: false,
             base: origin.uuid.split("@")[0],
         });
-        this.find(origin, cancel)
-            .then(async (ids) => {
+        const loadSequence = async () => {
+            const ids = await this.find(origin, cancel);
             if (!ids
                 || cancel.stopped
                 || this._closed) {
@@ -176,18 +179,15 @@ class Frames {
             if (this._closed || cancel.stopped) {
                 return;
             }
-            const size = origin.originalSize;
             if (!this._cc.isValid(sprite, true)
                 || sprite.spriteFrame !== origin
-                || !size?.width
-                || !size.height
-                || !frames.every((frame) => frame?.originalSize?.width === size.width && frame.originalSize.height === size.height)) {
+                || !Frames.matchesSize(origin, frames)) {
                 cancel();
                 return;
             }
             notify(frames);
-        })
-            .catch((error) => {
+        };
+        loadSequence().catch((error) => {
             if (!this._closed && !cancel.stopped) {
                 console.warn("[preview-anim]", error);
             }
@@ -227,12 +227,32 @@ class Frames {
         return (cancel) => ids.has(cancel.base) || (cancel.key !== undefined && keys.has(cancel.key));
     }
     /**
-     * 关闭当前场景的查询并清空索引
+     * 停止当前场景的查询，清空索引并归还已加载的帧
      */
     close() {
         this._closed = true;
         this._urls.clear();
         this._sources.clear();
+        for (const group of this._loaded.values()) {
+            this.releaseFrames(group);
+        }
+        this._loaded.clear();
+    }
+    /**
+     * 检查整组帧是否已加载并与原图尺寸一致
+     * @param {PreviewTypes.Frame} origin 精灵当前绑定的帧
+     * @param {(PreviewTypes.Frame | undefined)[]} frames 同一动作的加载结果
+     * @returns {frames is PreviewTypes.Frame[]} 所有帧是否具有相同的有效尺寸
+     */
+    static matchesSize(origin, frames) {
+        const size = origin.originalSize;
+        if (!Number.isFinite(size?.width)
+            || !Number.isFinite(size?.height)
+            || size.width <= 0
+            || size.height <= 0) {
+            return false;
+        }
+        return frames.every((frame) => frame?.originalSize?.width === size.width && frame.originalSize.height === size.height);
     }
     /**
      * 提取图集路径或图片所在目录
@@ -240,7 +260,7 @@ class Frames {
      * @returns {string} 同一序列共享的来源标识
      */
     static sourceKey(url) {
-        return /\.plist$/i.test(url) ? url : url.slice(0, url.lastIndexOf("/") + 1);
+        return PreviewDefine_1.PreviewDefine.ATLAS.test(url) ? url : url.slice(0, url.lastIndexOf("/") + 1);
     }
     /**
      * 复用同一来源的在途查询并在失败后允许重试
@@ -335,7 +355,8 @@ class Frames {
                 || !("importer" in item)
                 || item.importer !== PreviewDefine_1.PreviewDefine.FRAME_IMPORTER
                 || !("uuid" in item)
-                || typeof item.uuid !== "string") {
+                || typeof item.uuid !== "string"
+                || !item.uuid) {
                 continue;
             }
             const label = name ?? ("name" in item ? item.name : undefined);
@@ -401,8 +422,8 @@ class Frames {
             || !url.startsWith(PreviewDefine_1.PreviewDefine.ROOT)) {
             return;
         }
-        const atlas = /\.plist$/i.test(url);
-        if (!atlas && !/\.png$/i.test(url)) {
+        const atlas = PreviewDefine_1.PreviewDefine.ATLAS.test(url);
+        if (!atlas && !PreviewDefine_1.PreviewDefine.PNG.test(url)) {
             return;
         }
         if (!PreviewDefine_1.PreviewDefine.DIRECTORY.test(url) && !Frames.parseName(frame.name)?.animated) {
@@ -434,11 +455,21 @@ class Frames {
      * @param {Group} group 共享加载记录
      */
     drop(group) {
+        if (this._closed) {
+            return;
+        }
         group.users--;
         if (group.users) {
             return;
         }
         this._loaded.delete(group.ids);
+        this.releaseFrames(group);
+    }
+    /**
+     * 归还已持有的精灵帧，保留引擎原有缓存
+     * @param {Group} group 无需继续播放的序列
+     */
+    releaseFrames(group) {
         for (const item of group.owned) {
             item.frame.decRef(!item.cached);
         }
@@ -451,33 +482,46 @@ class Frames {
      * @returns {Promise<PreviewTypes.Frame | undefined>} 加载完成后返回有效帧或在引擎报错时拒绝
      */
     load(group, uuid) {
-        return this.run(async () => {
-            const cc = this._cc;
-            if (this._closed
-                || !group.users
-                || !cc.SpriteFrame) {
-                return;
-            }
-            const cached = cc.assetManager.assets.has(uuid);
-            const frame = await new Promise((resolve, reject) => {
-                cc.assetManager.loadAny({
-                    uuid: uuid,
-                }, (error, value) => (error ? reject(error) : resolve(value)));
+        return this.run(() => this.loadFrame(group, uuid));
+    }
+    /**
+     * 取得并发名额后加载单帧，释放取消期间到达的结果
+     * @param {Group} group 共享加载记录
+     * @param {string} uuid 精灵帧标识
+     * @returns {Promise<PreviewTypes.Frame | undefined>} 完成时返回有效帧，取消时返回空值，引擎报错时拒绝
+     */
+    async loadFrame(group, uuid) {
+        const cc = this._cc;
+        if (this._closed
+            || !group.users
+            || !cc.SpriteFrame) {
+            return;
+        }
+        const cached = cc.assetManager.assets.has(uuid);
+        const frame = await new Promise((resolve, reject) => {
+            cc.assetManager.loadAny({
+                uuid: uuid,
+            }, (error, value) => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
+                resolve(value);
             });
-            if (!(frame instanceof cc.SpriteFrame)) {
-                return;
-            }
-            frame.addRef();
-            if (this._closed || !group.users) {
-                frame.decRef(!cached);
-                return;
-            }
-            group.owned.push({
-                frame: frame,
-                cached: cached,
-            });
-            return frame;
         });
+        if (!(frame instanceof cc.SpriteFrame)) {
+            return;
+        }
+        frame.addRef();
+        if (this._closed || !group.users) {
+            frame.decRef(!cached);
+            return;
+        }
+        group.owned.push({
+            frame: frame,
+            cached: cached,
+        });
+        return frame;
     }
 }
 exports.default = Frames;

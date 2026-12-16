@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.load = load;
 exports.unload = unload;
 const PreviewDefine_1 = require("./PreviewDefine");
+// 当前主进程监听的清理入口
 let dispose;
 /**
  * 启用资源广播，重复加载时沿用原监听
@@ -12,7 +13,7 @@ function load() {
         return;
     }
     if (typeof Editor === "undefined"
-        || typeof Editor.Message?.addBroadcastListener !== "function"
+        || typeof Editor?.Message?.addBroadcastListener !== "function"
         || typeof Editor.Message.removeBroadcastListener !== "function"
         || typeof Editor.Message.request !== "function") {
         console.warn("[preview-anim] 资源广播不可用，已跳过序列帧变更监听");
@@ -22,28 +23,30 @@ function load() {
     const changes = new Map();
     const registered = [];
     let timer;
-    let active = true;
+    let isActive = true;
     /**
      * 合并同一资源的多次通知并发送到场景进程
+     * @returns {Promise<void>} 发送结束或记录调用错误后完成
      */
-    function flush() {
+    async function flush() {
         timer = undefined;
-        if (!active || !changes.size) {
+        if (!isActive || !changes.size) {
             return;
         }
         const batch = Array.from(changes);
         changes.clear();
-        messages
-            .request(PreviewDefine_1.PreviewDefine.SCENE_CHANNEL, PreviewDefine_1.PreviewDefine.SCENE_REQUEST, {
-            name: PreviewDefine_1.PreviewDefine.NAME,
-            method: PreviewDefine_1.PreviewDefine.ASSET_METHOD,
-            args: [batch],
-        })
-            .catch((error) => {
-            if (active) {
+        try {
+            await messages.request(PreviewDefine_1.PreviewDefine.SCENE_CHANNEL, PreviewDefine_1.PreviewDefine.SCENE_REQUEST, {
+                name: PreviewDefine_1.PreviewDefine.NAME,
+                method: PreviewDefine_1.PreviewDefine.ASSET_METHOD,
+                args: [batch],
+            });
+        }
+        catch (error) {
+            if (isActive) {
                 console.warn("[preview-anim]", error);
             }
-        });
+        }
     }
     /**
      * 筛选项目内的序列帧和目录变更
@@ -51,7 +54,7 @@ function load() {
      * @param {unknown} info 资源元数据
      */
     function changed(uuid, info) {
-        if (!active
+        if (!isActive
             || typeof uuid !== "string"
             || !uuid
             || !info
@@ -64,7 +67,7 @@ function load() {
         if ("isDirectory" in info && info.isDirectory === true) {
             changes.set(uuid, info.url.replace(/\/?$/, "/"));
         }
-        else if (/\.(png|plist)$/i.test(info.url)) {
+        else if (PreviewDefine_1.PreviewDefine.FRAME_SOURCE.test(info.url)) {
             changes.set(uuid, info.url);
         }
         else {
@@ -73,7 +76,7 @@ function load() {
         timer ?? (timer = setTimeout(flush, PreviewDefine_1.PreviewDefine.ASSET_DELAY_MS));
     }
     dispose = () => {
-        active = false;
+        isActive = false;
         clearTimeout(timer);
         changes.clear();
         for (const event of registered) {

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const Clip_1 = require("./Clip");
+const PreviewDefine_1 = require("./PreviewDefine");
 class Players {
     /**
      * 从当前项目启用的引擎模块中选择播放器
@@ -9,7 +10,7 @@ class Players {
      * @returns {PreviewTypes.Player | null} 预览控制或仅需重绘的材质标记
      */
     static createPlayer(cc, component) {
-        let player;
+        let player = null;
         if (cc.Animation && component instanceof cc.Animation) {
             player = Clip_1.default.createClip(cc, component);
         }
@@ -40,23 +41,31 @@ class Players {
      */
     static usesTime(material) {
         const effect = material?.effectAsset;
-        if (!effect?.shaders) {
+        if (!effect?.shaders || !material?.passes) {
             return false;
         }
-        return (material?.passes?.some((pass) => {
+        for (const pass of material.passes) {
             const shader = effect.shaders.find((item) => item.name === pass.program);
-            if (!shader) {
-                return false;
+            if (shader && Players.usesTimeUniform(shader)) {
+                return true;
             }
-            const cached = Players._effects.get(shader);
-            if (cached !== undefined) {
-                return cached;
-            }
-            const program = shader.glsl3 || shader.glsl1 || shader.glsl4;
-            const dynamic = [program?.vert, program?.frag].some((source) => !!source && /\bcc_time\b/.test(source.replace(/\bvec4\s+cc_time\s*;/g, "")));
-            Players._effects.set(shader, dynamic);
-            return dynamic;
-        }) || false);
+        }
+        return false;
+    }
+    /**
+     * 忽略引擎注入的声明，缓存实际读取时间变量的判断结果
+     * @param {PreviewTypes.Shader} shader 当前渲染通道的着色器
+     * @returns {boolean} 顶点或片元程序是否读取时间变量
+     */
+    static usesTimeUniform(shader) {
+        const cached = Players._effects.get(shader);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const program = shader.glsl3 || shader.glsl1 || shader.glsl4;
+        const isDynamic = [program?.vert, program?.frag].some((source) => !!source && PreviewDefine_1.PreviewDefine.TIME_USAGE.test(source.replace(PreviewDefine_1.PreviewDefine.TIME_DECLARATION, "")));
+        Players._effects.set(shader, isDynamic);
+        return isDynamic;
     }
     /**
      * 只在推进骨架的同步调用内覆盖暂停与循环状态
@@ -67,7 +76,7 @@ class Players {
         if (!skeleton.skeletonData
             || !skeleton.defaultAnimation
             || skeleton.defaultAnimation !== skeleton.animation
-            || !skeleton.getCurrent(0)) {
+            || !skeleton.getCurrent(PreviewDefine_1.PreviewDefine.SPINE_TRACK)) {
             return null;
         }
         return new SpinePlayer(skeleton);
@@ -86,7 +95,7 @@ class Players {
             return null;
         }
         const animation = armature.animation;
-        const state = animation.play(name, 0);
+        const state = animation.play(name, PreviewDefine_1.PreviewDefine.LOOP_FOREVER);
         return {
             /**
              * 推进单个骨架并保留组件配置
@@ -98,7 +107,7 @@ class Players {
                 }
                 const speed = animation.timeScale;
                 try {
-                    animation.timeScale = 1;
+                    animation.timeScale = PreviewDefine_1.PreviewDefine.NORMAL_SPEED;
                     armature.advanceTime(dt);
                     display.markForUpdateRenderData();
                 }
@@ -127,8 +136,8 @@ class Players {
         if (!system.file && !system.spriteFrame) {
             return null;
         }
-        const active = system.active;
-        if (!active) {
+        const wasActive = system.active;
+        if (!wasActive) {
             system.resetSystem();
         }
         return {
@@ -145,7 +154,7 @@ class Players {
              */
             dispose() {
                 system.resetSystem();
-                if (!active) {
+                if (!wasActive) {
                     system.stopSystem();
                 }
             },
@@ -170,7 +179,7 @@ class SpinePlayer {
      */
     draw(dt) {
         const skeleton = this._skeleton;
-        const track = skeleton.getCurrent(0);
+        const track = skeleton.getCurrent(PreviewDefine_1.PreviewDefine.SPINE_TRACK);
         if (!track) {
             return;
         }
@@ -179,7 +188,7 @@ class SpinePlayer {
         const loop = track.loop;
         if (loop
             && !paused
-            && speed === 1) {
+            && speed === PreviewDefine_1.PreviewDefine.NORMAL_SPEED) {
             skeleton.updateAnimation(dt);
             return;
         }
@@ -190,8 +199,8 @@ class SpinePlayer {
             if (paused) {
                 skeleton.paused = false;
             }
-            if (speed !== 1) {
-                skeleton.timeScale = 1;
+            if (speed !== PreviewDefine_1.PreviewDefine.NORMAL_SPEED) {
+                skeleton.timeScale = PreviewDefine_1.PreviewDefine.NORMAL_SPEED;
             }
             skeleton.updateAnimation(dt);
         }
@@ -199,7 +208,7 @@ class SpinePlayer {
             if (paused) {
                 skeleton.paused = true;
             }
-            if (speed !== 1) {
+            if (speed !== PreviewDefine_1.PreviewDefine.NORMAL_SPEED) {
                 skeleton.timeScale = speed;
             }
             if (!loop) {
@@ -212,14 +221,14 @@ class SpinePlayer {
      */
     dispose() {
         const skeleton = this._skeleton;
-        if (skeleton.animation !== this._name || !skeleton.getCurrent(0)) {
+        if (skeleton.animation !== this._name || !skeleton.getCurrent(PreviewDefine_1.PreviewDefine.SPINE_TRACK)) {
             return;
         }
         if (skeleton.defaultAnimation !== this._name) {
-            skeleton.clearAnimation(0);
+            skeleton.clearAnimation(PreviewDefine_1.PreviewDefine.SPINE_TRACK);
         }
         else {
-            skeleton.setAnimation(0, skeleton.animation, skeleton.loop);
+            skeleton.setAnimation(PreviewDefine_1.PreviewDefine.SPINE_TRACK, skeleton.animation, skeleton.loop);
         }
     }
 }

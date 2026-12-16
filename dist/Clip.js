@@ -56,12 +56,15 @@ class Clip {
                         transformsByNode.set(binding.target, transform);
                     }
                     const bit = cc.Node.TransformBit;
-                    transform.bits |=
-                        binding.key === "position"
-                            ? bit.POSITION
-                            : binding.key === "scale"
-                                ? bit.SCALE
-                                : bit.ROTATION;
+                    if (binding.key === PreviewDefine_1.PreviewDefine.Property.POSITION) {
+                        transform.bits |= bit.POSITION;
+                    }
+                    else if (binding.key === PreviewDefine_1.PreviewDefine.Property.SCALE) {
+                        transform.bits |= bit.SCALE;
+                    }
+                    else {
+                        transform.bits |= bit.ROTATION;
+                    }
                     motion.addTrack(track);
                     continue;
                 }
@@ -116,68 +119,68 @@ class Clip {
              * @param {number} dt 本次绘制经过的秒数
              */
             draw(dt) {
-                for (const t of transforms) {
-                    if (!cc.isValid(t.target, true)) {
+                for (const transform of transforms) {
+                    if (!cc.isValid(transform.target, true)) {
                         return;
                     }
                     // 旋转轨道需要同步引擎的欧拉角缓存，其他轨道只复制参与采样的向量
-                    if (t.bits & bit.ROTATION) {
-                        t.position.set(t.target.position);
-                        t.rotation.set(t.target.rotation);
-                        t.scale.set(t.target.scale);
-                        t.copy.setRTS(t.rotation, t.position, t.scale);
+                    if (transform.bits & bit.ROTATION) {
+                        transform.position.set(transform.target.position);
+                        transform.rotation.set(transform.target.rotation);
+                        transform.scale.set(transform.target.scale);
+                        transform.copy.setRTS(transform.rotation, transform.position, transform.scale);
                         continue;
                     }
-                    if (t.bits & bit.POSITION) {
-                        t.position.set(t.target.position);
-                        t.copy.position.set(t.position);
+                    if (transform.bits & bit.POSITION) {
+                        transform.position.set(transform.target.position);
+                        transform.copy.position.set(transform.position);
                     }
-                    if (t.bits & bit.SCALE) {
-                        t.scale.set(t.target.scale);
-                        t.copy.scale.set(t.scale);
+                    if (transform.bits & bit.SCALE) {
+                        transform.scale.set(transform.target.scale);
+                        transform.copy.scale.set(transform.scale);
                     }
                 }
-                for (const b of bindings) {
-                    if (!cc.isValid(b.target, true)) {
+                for (const binding of bindings) {
+                    if (!cc.isValid(binding.target, true)) {
                         return;
                     }
-                    const current = Reflect.get(b.target, b.key);
-                    if (!b.sprite
-                        && b.value
-                        && typeof b.value === "object"
-                        && "set" in b.value
-                        && typeof b.value.set === "function") {
-                        b.value.set(current);
+                    const current = Reflect.get(binding.target, binding.key);
+                    if (!binding.sprite
+                        && binding.value
+                        && typeof binding.value === "object"
+                        && "set" in binding.value
+                        && typeof binding.value.set === "function") {
+                        binding.value.set(current);
                     }
                     else {
-                        b.value = current;
+                        binding.value = current;
                     }
-                    if (b.size
-                        && b.originalSize
-                        && b.sprite) {
-                        b.originalSize.set(b.size.contentSize);
-                        b.mode = b.sprite.sizeMode;
+                    if (binding.size
+                        && binding.originalSize
+                        && binding.sprite) {
+                        binding.originalSize.set(binding.size.contentSize);
+                        binding.mode = binding.sprite.sizeMode;
                     }
                 }
                 time = (time + dt) % clip.duration;
                 sampled = true;
                 movement?.evaluate(time);
                 // 只使绘制矩阵失效，避免触发编辑器变换广播和撤销记录
-                for (const t of transforms) {
-                    if (t.bits & bit.POSITION) {
-                        t.target.position.set(t.copy.position);
+                for (const transform of transforms) {
+                    if (transform.bits & bit.POSITION) {
+                        transform.target.position.set(transform.copy.position);
                     }
-                    if (t.bits & bit.ROTATION) {
-                        t.target.rotation.set(t.copy.rotation);
+                    if (transform.bits & bit.ROTATION) {
+                        transform.target.rotation.set(transform.copy.rotation);
                     }
-                    if (t.bits & bit.SCALE) {
-                        t.target.scale.set(t.copy.scale);
+                    if (transform.bits & bit.SCALE) {
+                        transform.target.scale.set(transform.copy.scale);
                     }
-                    t.target.invalidateChildren(t.bits);
+                    transform.target.invalidateChildren(transform.bits);
                 }
-                for (const b of bindings) {
-                    if (b.sprite && b.custom !== undefined) {
-                        b.sprite.sizeMode = b.custom;
+                for (const binding of bindings) {
+                    if (binding.sprite && binding.custom !== undefined) {
+                        binding.sprite.sizeMode = binding.custom;
                     }
                 }
                 evaluator?.evaluate(time);
@@ -190,34 +193,34 @@ class Clip {
                     return;
                 }
                 sampled = false;
-                for (const t of transforms) {
-                    if (!cc.isValid(t.target, true)) {
+                for (const transform of transforms) {
+                    if (!cc.isValid(transform.target, true)) {
                         continue;
                     }
-                    if (t.bits & bit.POSITION) {
-                        t.target.position.set(t.position);
+                    if (transform.bits & bit.POSITION) {
+                        transform.target.position.set(transform.position);
                     }
-                    if (t.bits & bit.ROTATION) {
-                        t.target.rotation.set(t.rotation);
+                    if (transform.bits & bit.ROTATION) {
+                        transform.target.rotation.set(transform.rotation);
                     }
-                    if (t.bits & bit.SCALE) {
-                        t.target.scale.set(t.scale);
+                    if (transform.bits & bit.SCALE) {
+                        transform.target.scale.set(transform.scale);
                     }
-                    t.target.invalidateChildren(t.bits);
+                    transform.target.invalidateChildren(transform.bits);
                 }
                 for (let i = bindings.length - 1; i >= 0; i--) {
-                    const b = bindings[i];
-                    if (!cc.isValid(b.target, true)) {
+                    const binding = bindings[i];
+                    if (!cc.isValid(binding.target, true)) {
                         continue;
                     }
-                    Reflect.set(b.target, b.key, b.value);
-                    if (b.size
-                        && b.originalSize
-                        && b.sprite) {
-                        if (b.mode !== undefined) {
-                            b.sprite.sizeMode = b.mode;
+                    Reflect.set(binding.target, binding.key, binding.value);
+                    if (binding.size
+                        && binding.originalSize
+                        && binding.sprite) {
+                        if (binding.mode !== undefined) {
+                            binding.sprite.sizeMode = binding.mode;
                         }
-                        b.size.setContentSize(b.originalSize);
+                        binding.size.setContentSize(binding.originalSize);
                     }
                 }
             },
@@ -279,14 +282,7 @@ class Clip {
                 || !PreviewDefine_1.PreviewDefine.CHANNELS.has(path.parsePropertyAt(index)))) {
             return null;
         }
-        const valid = target instanceof cc.Node
-            ? PreviewDefine_1.PreviewDefine.TRANSFORMS.has(key)
-            : target.constructor === cc.UIOpacity
-                ? key === "opacity"
-                : target.constructor === cc.UITransform
-                    ? key === "contentSize" || key === "anchorPoint"
-                    : key === "color" || (key === "spriteFrame" && cc.Sprite && target instanceof cc.Sprite);
-        if (!valid) {
+        if (!Clip.canSample(cc, target, key)) {
             return null;
         }
         // 对序列帧同时保留尺寸，Sprite 切帧可能自动调整 UITransform
@@ -295,7 +291,7 @@ class Clip {
         }
         if (cc.Sprite
             && target instanceof cc.Sprite
-            && key === "spriteFrame") {
+            && key === PreviewDefine_1.PreviewDefine.Property.SPRITE_FRAME) {
             const size = cc.UITransform ? node.getComponent(cc.UITransform) : null;
             if (!size) {
                 return null;
@@ -328,6 +324,31 @@ class Clip {
             return null;
         }
         return { target: target, key: key, value: copy };
+    }
+    /**
+     * 限制采样范围，避免动画轨道修改脚本或不可恢复的属性
+     * @param {PreviewTypes.Engine} cc 引擎接口
+     * @param {PreviewTypes.SceneNode | PreviewTypes.Component} target 已解析的轨道目标
+     * @param {string} key 属性名称
+     * @returns {boolean} 是否支持绘制后还原该属性
+     */
+    static canSample(cc, target, key) {
+        if (target instanceof cc.Node) {
+            return PreviewDefine_1.PreviewDefine.TRANSFORMS.has(key);
+        }
+        const property = PreviewDefine_1.PreviewDefine.Property;
+        if (target.constructor === cc.UIOpacity) {
+            return key === property.OPACITY;
+        }
+        if (target.constructor === cc.UITransform) {
+            return key === property.CONTENT_SIZE || key === property.ANCHOR_POINT;
+        }
+        if (key === property.COLOR) {
+            return true;
+        }
+        return key === property.SPRITE_FRAME
+            && !!cc.Sprite
+            && target instanceof cc.Sprite;
     }
 }
 exports.default = Clip;

@@ -14,6 +14,7 @@ class Session {
         const { director, Director, Node } = cc;
         const { Engine, Animation, SceneFacadeManager } = host.cce;
         const events = Node.EventType;
+        const hasTimelineEvents = typeof Animation?.removeListener === "function" && typeof Animation.on === "function";
         const nodes = new Map();
         const populated = new Set();
         const candidates = new Set();
@@ -117,7 +118,9 @@ class Session {
                 return false;
             }
             const mode = SceneFacadeManager?.queryMode?.();
-            return !mode || mode === PreviewDefine_1.PreviewDefine.Mode.GENERAL || mode === PreviewDefine_1.PreviewDefine.Mode.PREFAB;
+            return !mode
+                || mode === PreviewDefine_1.PreviewDefine.Mode.GENERAL
+                || mode === PreviewDefine_1.PreviewDefine.Mode.PREFAB;
         }
         /**
          * 在绘制前读取一次帧时间
@@ -132,9 +135,8 @@ class Session {
                 restore();
             }
             const now = host.performance.now();
-            delta = previous
-                ? Math.min((now - previous) / PreviewDefine_1.PreviewDefine.SECOND_MS, PreviewDefine_1.PreviewDefine.MAX_DELTA_MS / PreviewDefine_1.PreviewDefine.SECOND_MS)
-                : 0;
+            const elapsed = previous ? Math.min(now - previous, PreviewDefine_1.PreviewDefine.MAX_DELTA_MS) : 0;
+            delta = elapsed / PreviewDefine_1.PreviewDefine.SECOND_MS;
             previous = now;
             players.forEach(draw);
         }
@@ -219,9 +221,11 @@ class Session {
          * @param {PreviewTypes.Component} component 引擎组件
          */
         function refresh(component) {
-            const active = cc.isValid(component, true) && component.enabled && component.node.activeInHierarchy;
+            const isActive = cc.isValid(component, true)
+                && component.enabled
+                && component.node.activeInHierarchy;
             const sub = subscriptions.get(component);
-            if (active
+            if (isActive
                 && sub
                 && !sub.stopped
                 && !controlled.has(component)
@@ -232,7 +236,7 @@ class Session {
                 return;
             }
             release(component);
-            if (!active) {
+            if (!isActive) {
                 return;
             }
             try {
@@ -335,10 +339,9 @@ class Session {
                 rebuildClips = true;
                 schedule();
             }
-            if (!(cc.Animation
-                && component instanceof cc.Animation)
-                && !(cc.Renderer
-                    && component instanceof cc.Renderer)) {
+            const isAnimation = cc.Animation && component instanceof cc.Animation;
+            const isRenderer = cc.Renderer && component instanceof cc.Renderer;
+            if (!isAnimation && !isRenderer) {
                 return;
             }
             if ((cc.Sprite
@@ -346,7 +349,7 @@ class Session {
                 || component.constructor === cc.Label) {
                 rebuildClips = true;
             }
-            if (cc.Animation && component instanceof cc.Animation) {
+            if (isAnimation) {
                 animations.add(component);
             }
             candidates.add(component);
@@ -381,12 +384,12 @@ class Session {
             }
             // 变换由绘制时直接采样，移动和旋转节点不需要重建动画
             if (data?.propPath
-                && /^(?:position|rotation|scale|eulerAngles|angle|_lpos|_lrot|_lscale)(?:\.|$)/.test(data.propPath)) {
+                && PreviewDefine_1.PreviewDefine.TRANSFORM_PATH.test(data.propPath)) {
                 return;
             }
             const target = node && nodes.get(node.uuid);
             if (target) {
-                if (data?.propPath === "name") {
+                if (data?.propPath === PreviewDefine_1.PreviewDefine.NODE_NAME) {
                     rebuildClips = true;
                 }
                 for (const component of target.components) {
@@ -587,7 +590,9 @@ class Session {
                 host.cce.Node.removeListener(PreviewDefine_1.PreviewDefine.NODE_CHANGE, changed);
                 host.cce.Scene.removeListener(PreviewDefine_1.PreviewDefine.MODE_CHANGE, resume);
                 host.cce.Scene.removeListener(PreviewDefine_1.PreviewDefine.SCENE_OPEN, ready);
-                host.cce.Animation?.removeListener?.(PreviewDefine_1.PreviewDefine.CLIP_CHANGE, resume);
+                if (hasTimelineEvents) {
+                    Animation.removeListener?.(PreviewDefine_1.PreviewDefine.CLIP_CHANGE, resume);
+                }
                 host.cce.Scene.removeListener(PreviewDefine_1.PreviewDefine.SCENE_RELOAD, ready);
                 host.document.removeEventListener(PreviewDefine_1.PreviewDefine.VISIBILITY_CHANGE, changed);
                 director.off(Director.EVENT_BEFORE_SCENE_LAUNCH, reset);
@@ -604,7 +609,7 @@ class Session {
             host.cce.Node.on(PreviewDefine_1.PreviewDefine.NODE_CHANGE, changed);
             host.cce.Scene.on(PreviewDefine_1.PreviewDefine.MODE_CHANGE, resume);
             host.cce.Scene.on(PreviewDefine_1.PreviewDefine.SCENE_OPEN, ready);
-            if (Animation?.removeListener) {
+            if (hasTimelineEvents) {
                 Animation.on?.(PreviewDefine_1.PreviewDefine.CLIP_CHANGE, resume);
             }
             host.cce.Scene.on(PreviewDefine_1.PreviewDefine.SCENE_RELOAD, ready);
