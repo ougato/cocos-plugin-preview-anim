@@ -1,6 +1,6 @@
 [![Version](https://img.shields.io/github/v/tag/ougato/cocos-plugin-preview-anim?label=version&sort=semver)](https://github.com/ougato/cocos-plugin-preview-anim/tags)
 [![License](https://img.shields.io/github/license/ougato/cocos-plugin-preview-anim)](LICENSE)
-[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-2.4.15%20%7C%203.8.0--3.8.8-007ACC)](#版本支持)
+[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-2.4%20%7C%203.8-007ACC)](#版本支持)
 [![Stars](https://img.shields.io/github/stars/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/stargazers)
 [![Forks](https://img.shields.io/github/forks/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/forks)
 [![Issues](https://img.shields.io/github/issues/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/issues)
@@ -25,6 +25,8 @@
 
 ### 版本支持
 
+- 2.4.13
+- 2.4.14
 - 2.4.15
 - 3.8.0
 - 3.8.1
@@ -51,13 +53,13 @@
 
 在 Git 项目根目录执行对应版本的命令
 
-- Creator 2.4.15
+- Creator 2.4
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git packages/preview-anim
     ```
 
-- Creator 3.8.0 至 3.8.8
+- Creator 3.8
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git extensions/preview-anim
@@ -67,7 +69,28 @@
 
 ## 版本管理
 
-以下命令以 Creator 3.8 为例，2.4.15 将 `extensions` 换成 `packages`
+### Creator 2.4
+
+- 更新到最新稳定版
+
+    ```sh
+    git submodule update --remote -- packages/preview-anim
+    ```
+
+- 切换到指定版本，将 `TAG` 替换为版本标签
+
+    ```sh
+    git -C packages/preview-anim fetch --tags
+    git -C packages/preview-anim switch --detach TAG
+    ```
+
+- 拉取项目后，同步团队锁定的版本
+
+    ```sh
+    git submodule update --init -- packages/preview-anim
+    ```
+
+### Creator 3.8
 
 - 更新到最新稳定版
 
@@ -75,14 +98,14 @@
     git submodule update --remote -- extensions/preview-anim
     ```
 
-- 切换到支持当前编辑器的版本，将 `TAG` 替换为版本标签
+- 切换到指定版本，将 `TAG` 替换为版本标签
 
     ```sh
     git -C extensions/preview-anim fetch --tags
     git -C extensions/preview-anim switch --detach TAG
     ```
 
-- 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
+- 拉取项目后，同步团队锁定的版本
 
     ```sh
     git submodule update --init -- extensions/preview-anim
@@ -123,14 +146,14 @@
 
 ### ParticleSystem / ParticleSystem2D
 
-1. 在 Creator 2.4.15 添加 `ParticleSystem`，在 3.8 添加 `ParticleSystem2D`
+1. 在 Creator 2.4 添加 `ParticleSystem`，在 3.8 添加 `ParticleSystem2D`
 2. 将粒子配置文件拖到 `File`，或在自定义模式下设置粒子贴图
 3. 在场景视图中观察粒子发射效果。单次发射结束后，最后一个粒子消失时会自动重播
 
 ### Shader
 
 1. 选择使用 `cc_time` 控制动画的材质，例如流光材质
-2. 选中 `Sprite`，将材质拖到 2.4.15 的 `Materials` 首个槽位或 3.8 的 `Custom Material`
+2. 选中 `Sprite`，将材质拖到 2.4 的 `Materials` 首个槽位或 3.8 的 `Custom Material`
 
 ## 验证步骤
 

@@ -17,7 +17,7 @@ function start(event) {
         return;
     }
     if (typeof cc === "undefined"
-        || cc.ENGINE_VERSION !== PreviewDefine_1.PreviewDefine.LEGACY_VERSION
+        || !PreviewDefine_1.PreviewDefine.LEGACY_VERSIONS.includes(cc.ENGINE_VERSION)
         || typeof cc.engine?.repaintInEditMode !== "function"
         || typeof Editor.IpcListener !== "function"
         || !window._Scene?.AnimUtils) {

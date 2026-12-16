@@ -32,7 +32,7 @@ var PreviewDefine;
     // 扩展消息标识
     PreviewDefine.NAME = "preview-anim";
     // 仅启用经过适配的旧版宿主
-    PreviewDefine.LEGACY_VERSION = "2.4.15";
+    PreviewDefine.LEGACY_VERSIONS = ["2.4.13", "2.4.14", "2.4.15"];
     // 旧版场景面板就绪通知
     PreviewDefine.SCENE_READY = "scene:ready";
     // 启动旧版场景会话

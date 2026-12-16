@@ -22,7 +22,7 @@ exports.messages = {
      * 在旧版场景面板初始化后补发启动消息
      */
     [PreviewDefine_1.PreviewDefine.SCENE_READY]() {
-        if (dispose && Editor.versions?.CocosCreator === PreviewDefine_1.PreviewDefine.LEGACY_VERSION) {
+        if (dispose && PreviewDefine_1.PreviewDefine.LEGACY_VERSIONS.includes(Editor.versions?.CocosCreator ?? "")) {
             startScene(true);
         }
     },
@@ -35,7 +35,7 @@ function load() {
         return;
     }
     if (typeof Editor !== "undefined" && Editor?.versions?.CocosCreator?.startsWith("2.")) {
-        if (Editor.versions.CocosCreator !== PreviewDefine_1.PreviewDefine.LEGACY_VERSION) {
+        if (!PreviewDefine_1.PreviewDefine.LEGACY_VERSIONS.includes(Editor.versions.CocosCreator)) {
             return;
         }
         if (typeof Editor.Scene?.callSceneScript !== "function") {
