@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-const PreviewDefine_1 = require("./PreviewDefine");
+const PreviewDefine_1 = require("../shared/PreviewDefine");
 class Clip {
     /**
      * 构建仅含视觉曲线的采样器，帧事件和嵌入播放器不参与预览

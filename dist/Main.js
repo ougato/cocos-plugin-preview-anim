@@ -1,15 +1,56 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.messages = void 0;
 exports.load = load;
 exports.unload = unload;
-const PreviewDefine_1 = require("./PreviewDefine");
+const PreviewDefine_1 = require("./shared/PreviewDefine");
 // 当前主进程监听的清理入口
 let dispose;
+/**
+ * 通知旧版场景面板启动预览，首次打开时面板可能尚未创建
+ * @param {boolean} required 面板已就绪时报告通信异常
+ */
+function startScene(required) {
+    Editor.Scene?.callSceneScript(PreviewDefine_1.PreviewDefine.NAME, PreviewDefine_1.PreviewDefine.START, (error) => {
+        if (error && required) {
+            console.warn("[preview-anim]", error);
+        }
+    });
+}
+exports.messages = {
+    /**
+     * 在旧版场景面板初始化后补发启动消息
+     */
+    [PreviewDefine_1.PreviewDefine.SCENE_READY]() {
+        if (dispose && Editor.versions?.CocosCreator === PreviewDefine_1.PreviewDefine.LEGACY_VERSION) {
+            startScene(true);
+        }
+    },
+};
 /**
  * 启用资源广播，重复加载时沿用原监听
  */
 function load() {
     if (dispose) {
+        return;
+    }
+    if (typeof Editor !== "undefined" && Editor?.versions?.CocosCreator?.startsWith("2.")) {
+        if (Editor.versions.CocosCreator !== PreviewDefine_1.PreviewDefine.LEGACY_VERSION) {
+            return;
+        }
+        if (typeof Editor.Scene?.callSceneScript !== "function") {
+            console.warn("[preview-anim] 场景面板通信接口不可用");
+            return;
+        }
+        // 重载中的面板已注销场景脚本，停用通知由仍存活的会话接收
+        dispose = () => Editor.Ipc?.sendToAll(PreviewDefine_1.PreviewDefine.STOP);
+        try {
+            startScene(false);
+        }
+        catch (error) {
+            dispose = undefined;
+            throw error;
+        }
         return;
     }
     if (typeof Editor === "undefined"

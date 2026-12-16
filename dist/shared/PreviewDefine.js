@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PreviewDefine = void 0;
 var PreviewDefine;
 (function (PreviewDefine) {
+    // 这五个版本的 Spine 公共更新接口在编辑模式直接返回
+    PreviewDefine.SPINE_EDITOR_SKIP = /^3\.8\.[0-4]$/;
     // 资源事件合并窗口，单位毫秒
     PreviewDefine.ASSET_DELAY_MS = 200;
     // 序列帧每秒采样数
@@ -29,6 +31,14 @@ var PreviewDefine;
     PreviewDefine.NORMAL_SPEED = 1;
     // 扩展消息标识
     PreviewDefine.NAME = "preview-anim";
+    // 仅启用经过适配的旧版宿主
+    PreviewDefine.LEGACY_VERSION = "2.4.15";
+    // 旧版场景面板就绪通知
+    PreviewDefine.SCENE_READY = "scene:ready";
+    // 启动旧版场景会话
+    PreviewDefine.START = "start";
+    // 关闭旧版场景会话
+    PreviewDefine.STOP = "preview-anim:stop";
     // 项目资源根路径
     PreviewDefine.ROOT = "db://assets/";
     // 场景脚本方法

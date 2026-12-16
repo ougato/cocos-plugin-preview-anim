@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-const Frames_1 = require("./Frames");
+const Frames_1 = require("../shared/Frames");
 const Players_1 = require("./Players");
-const PreviewDefine_1 = require("./PreviewDefine");
+const PreviewDefine_1 = require("../shared/PreviewDefine");
 class Session {
     /**
      * 一个编辑器场景持有一个索引，结构变化时只增删对应子树

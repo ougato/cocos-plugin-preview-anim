@@ -1,6 +1,6 @@
 [![Version](https://img.shields.io/github/v/tag/ougato/cocos-plugin-preview-anim?label=version&sort=semver)](https://github.com/ougato/cocos-plugin-preview-anim/tags)
 [![License](https://img.shields.io/github/license/ougato/cocos-plugin-preview-anim)](LICENSE)
-[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-3.8.0--3.8.8-007ACC)](#版本支持)
+[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-2.4.15%20%7C%203.8.0--3.8.8-007ACC)](#版本支持)
 [![Stars](https://img.shields.io/github/stars/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/stargazers)
 [![Forks](https://img.shields.io/github/forks/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/forks)
 [![Issues](https://img.shields.io/github/issues/ougato/cocos-plugin-preview-anim)](https://github.com/ougato/cocos-plugin-preview-anim/issues)
@@ -25,6 +25,7 @@
 
 ### 版本支持
 
+- 2.4.15
 - 3.8.0
 - 3.8.1
 - 3.8.2
@@ -43,20 +44,30 @@
 | Spine | 骨骼的默认动作 |
 | DragonBones | 当前骨架选中的动作 |
 | Sprite Frame Animation | 连续编号的 PNG 或图集子帧 |
-| ParticleSystem2D | 火花、烟雾等粒子效果 |
+| ParticleSystem / ParticleSystem2D | 火花、烟雾等粒子效果 |
 | Shader | 随时间变化的流光、闪烁等材质效果 |
 
 ## 安装步骤
 
-- 在已使用 Git 的 Creator 项目根目录执行
+在 Git 项目根目录执行对应版本的命令
+
+- Creator 2.4.15
+
+    ```sh
+    git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git packages/preview-anim
+    ```
+
+- Creator 3.8.0 至 3.8.8
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-anim.git extensions/preview-anim
     ```
 
-    > **安装完成后，重启 Cocos Creator 界面**
+> **安装完成后，重启 Cocos Creator 界面**
 
 ## 版本管理
+
+以下命令以 Creator 3.8 为例，2.4.15 将 `extensions` 换成 `packages`
 
 - 更新到最新稳定版
 
@@ -64,11 +75,11 @@
     git submodule update --remote -- extensions/preview-anim
     ```
 
-- 切换到指定版本，例如 `v1.1.2`
+- 切换到支持当前编辑器的版本，将 `TAG` 替换为版本标签
 
     ```sh
     git -C extensions/preview-anim fetch --tags
-    git -C extensions/preview-anim switch --detach v1.1.2
+    git -C extensions/preview-anim switch --detach TAG
     ```
 
 - 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
@@ -93,6 +104,7 @@
 
 1. 将 Spine 骨骼资源拖到 `Skeleton` 组件的 `Skeleton Data`
 2. 在 `Animation` 中选择默认动作，例如 `idle`，骨骼会循环播放该动作
+3. Creator 3.8.0 至 3.8.4 使用实时模式 `REALTIME`
 
 ### DragonBones
 
@@ -109,15 +121,16 @@
 
     - 如需调整速度或顺序，在 AnimationClip 的 `Sprite Frame` 轨道中设置关键帧，再按上方 AnimationClip 步骤预览
 
-### ParticleSystem2D
+### ParticleSystem / ParticleSystem2D
 
-1. 在 `ParticleSystem2D` 组件中，将粒子配置文件拖到 `File`，或在自定义模式下将粒子贴图拖到 `Sprite Frame`
-2. 在场景视图中观察粒子发射效果。单次发射结束后，最后一个粒子消失时会自动重播
+1. 在 Creator 2.4.15 添加 `ParticleSystem`，在 3.8 添加 `ParticleSystem2D`
+2. 将粒子配置文件拖到 `File`，或在自定义模式下设置粒子贴图
+3. 在场景视图中观察粒子发射效果。单次发射结束后，最后一个粒子消失时会自动重播
 
 ### Shader
 
 1. 选择使用 `cc_time` 控制动画的材质，例如流光材质
-2. 以 `Sprite` 为例，将材质拖到 `Custom Material`，在场景视图中查看流光随时间移动的效果
+2. 选中 `Sprite`，将材质拖到 2.4.15 的 `Materials` 首个槽位或 3.8 的 `Custom Material`
 
 ## 验证步骤
 

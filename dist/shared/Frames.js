@@ -4,8 +4,8 @@ const PreviewDefine_1 = require("./PreviewDefine");
 class Frames {
     /**
      * 保存当前场景使用的引擎与资源查询接口
-     * @param {PreviewTypes.Engine} cc 当前引擎模块
-     * @param {PreviewTypes.Host} host 编辑器场景环境
+     * @param {FrameEngine} cc 当前引擎的加载和有效性检查接口
+     * @param {FrameHost} host 编辑器资源查询接口
      */
     constructor(cc, host) {
         // 主资源到路径的查询
@@ -143,7 +143,7 @@ class Frames {
     }
     /**
      * 订阅精灵所属序列并共享加载结果
-     * @param {PreviewTypes.Sprite} sprite 绑定序列的精灵
+     * @param {FrameTarget} sprite 绑定序列的精灵
      * @param {(frames: PreviewTypes.Frame[]) => void} notify 加载成功后的通知
      * @returns {PreviewTypes.Subscription} 可重复调用的取消句柄
      */

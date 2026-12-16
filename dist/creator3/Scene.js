@@ -4,7 +4,7 @@ exports.methods = void 0;
 exports.load = load;
 exports.unload = unload;
 const Session_1 = require("./Session");
-const PreviewDefine_1 = require("./PreviewDefine");
+const PreviewDefine_1 = require("../shared/PreviewDefine");
 // 当前编辑器场景的预览会话
 let session;
 /**

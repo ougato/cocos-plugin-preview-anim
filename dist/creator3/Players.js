@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const Clip_1 = require("./Clip");
-const PreviewDefine_1 = require("./PreviewDefine");
+const Shader_1 = require("../shared/Shader");
+const PreviewDefine_1 = require("../shared/PreviewDefine");
 class Players {
     /**
      * 从当前项目启用的引擎模块中选择播放器
@@ -15,7 +16,7 @@ class Players {
             player = Clip_1.default.createClip(cc, component);
         }
         if (cc.sp?.Skeleton && component instanceof cc.sp.Skeleton) {
-            player = Players.spine(component);
+            player = Players.spine(component, cc.VERSION);
         }
         if (cc.dragonBones?.ArmatureDisplay && component instanceof cc.dragonBones.ArmatureDisplay) {
             player = Players.dragon(component);
@@ -46,40 +47,33 @@ class Players {
         }
         for (const pass of material.passes) {
             const shader = effect.shaders.find((item) => item.name === pass.program);
-            if (shader && Players.usesTimeUniform(shader)) {
+            if (shader && Shader_1.default.usesTimeUniform(shader)) {
                 return true;
             }
         }
         return false;
     }
     /**
-     * 忽略引擎注入的声明，缓存实际读取时间变量的判断结果
-     * @param {PreviewTypes.Shader} shader 当前渲染通道的着色器
-     * @returns {boolean} 顶点或片元程序是否读取时间变量
-     */
-    static usesTimeUniform(shader) {
-        const cached = Players._effects.get(shader);
-        if (cached !== undefined) {
-            return cached;
-        }
-        const program = shader.glsl3 || shader.glsl1 || shader.glsl4;
-        const isDynamic = [program?.vert, program?.frag].some((source) => !!source && PreviewDefine_1.PreviewDefine.TIME_USAGE.test(source.replace(PreviewDefine_1.PreviewDefine.TIME_DECLARATION, "")));
-        Players._effects.set(shader, isDynamic);
-        return isDynamic;
-    }
-    /**
      * 只在推进骨架的同步调用内覆盖暂停与循环状态
      * @param {PreviewTypes.Skeleton} skeleton Spine 组件
+     * @param {string | undefined} version 引擎版本
      * @returns {PreviewTypes.Player | null} 当前动作的播放器
      */
-    static spine(skeleton) {
+    static spine(skeleton, version) {
         if (!skeleton.skeletonData
             || !skeleton.defaultAnimation
             || skeleton.defaultAnimation !== skeleton.animation
             || !skeleton.getCurrent(PreviewDefine_1.PreviewDefine.SPINE_TRACK)) {
             return null;
         }
-        return new SpinePlayer(skeleton);
+        const direct = PreviewDefine_1.PreviewDefine.SPINE_EDITOR_SKIP.test(version ?? "");
+        if (direct
+            && (skeleton.isAnimationCached?.() !== false
+                || typeof skeleton._instance?.updateAnimation !== "function"
+                || typeof skeleton.markForUpdateRenderData !== "function")) {
+            return null;
+        }
+        return new SpinePlayer(skeleton, direct);
     }
     /**
      * 只推进当前龙骨实例，避免多次驱动共享时钟
@@ -161,17 +155,30 @@ class Players {
         };
     }
 }
-// 着色程序销毁后允许缓存随之回收
-Players._effects = new WeakMap();
 exports.default = Players;
 class SpinePlayer {
     /**
      * 记录需要还原的动作，所有骨架共用原型方法
      * @param {PreviewTypes.Skeleton} skeleton 当前骨架
+     * @param {boolean} direct 是否直接推进实时实例
      */
-    constructor(skeleton) {
+    constructor(skeleton, direct) {
+        this._direct = direct;
         this._skeleton = skeleton;
         this._name = skeleton.animation;
+    }
+    /**
+     * 旧版编辑模式只推进当前实时实例，其他版本使用组件接口
+     * @param {number} dt 帧间隔，单位秒
+     */
+    advance(dt) {
+        if (this._direct) {
+            this._skeleton.markForUpdateRenderData?.();
+            this._skeleton._instance?.updateAnimation(dt);
+        }
+        else {
+            this._skeleton.updateAnimation(dt);
+        }
     }
     /**
      * 推进单个骨架并保留组件配置
@@ -189,7 +196,7 @@ class SpinePlayer {
         if (loop
             && !paused
             && speed === PreviewDefine_1.PreviewDefine.NORMAL_SPEED) {
-            skeleton.updateAnimation(dt);
+            this.advance(dt);
             return;
         }
         try {
@@ -202,7 +209,7 @@ class SpinePlayer {
             if (speed !== PreviewDefine_1.PreviewDefine.NORMAL_SPEED) {
                 skeleton.timeScale = PreviewDefine_1.PreviewDefine.NORMAL_SPEED;
             }
-            skeleton.updateAnimation(dt);
+            this.advance(dt);
         }
         finally {
             if (paused) {
